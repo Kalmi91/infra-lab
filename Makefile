@@ -5,6 +5,8 @@ HELM_NS ?= monitoring
 DATA_NS ?= data
 APP_NS ?= demo
 IMAGE ?= infra-lab-demo-app:dev
+LOCALSTACK_IMAGE ?= localstack/localstack:4.14.0
+LOCALSTACK_NAME ?= infra-lab-localstack
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -31,8 +33,9 @@ helm-postgres: ## Install ephemeral Postgres (RDS substitute, local chart)
 	  --namespace $(DATA_NS) --create-namespace --wait --timeout 5m
 
 localstack-up: ## Start LocalStack (Docker) on :4566
-	localstack start -d
-	localstack wait -t 60
+	docker start $(LOCALSTACK_NAME) 2>/dev/null || \
+	  docker run -d --name $(LOCALSTACK_NAME) -p 127.0.0.1:4566:4566 $(LOCALSTACK_IMAGE)
+	curl -fsS -o /dev/null --retry 90 --retry-delay 1 --retry-all-errors http://localhost:4566/_localstack/health
 
 kind-up: ## Create the kind Kubernetes cluster
 	@kind get clusters | grep -qx $(CLUSTER) || kind create cluster --name $(CLUSTER)
@@ -58,5 +61,5 @@ dashboard: ## Port-forward Grafana to http://localhost:3000
 down: ## Tear everything down — back to \$$0
 	-cd terraform && terraform destroy -auto-approve
 	-kind delete cluster --name $(CLUSTER)
-	-localstack stop
+	-docker rm -f $(LOCALSTACK_NAME)
 	@echo "All down. Nothing left running."
