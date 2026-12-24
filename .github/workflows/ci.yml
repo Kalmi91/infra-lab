@@ -26,6 +26,27 @@ jobs:
       - name: terraform validate
         run: terraform validate
 
+  localstack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.1"
+          terraform_wrapper: false
+      - name: start LocalStack
+        run: make localstack-up
+      - name: terraform apply
+        run: make tf-apply
+      - name: terraform plan (no drift)
+        working-directory: terraform
+        run: terraform plan -detailed-exitcode
+      - name: terraform destroy
+        run: make tf-destroy
+      - name: LocalStack log
+        if: failure()
+        run: docker logs infra-lab-localstack
+
   tflint:
     runs-on: ubuntu-latest
     defaults:

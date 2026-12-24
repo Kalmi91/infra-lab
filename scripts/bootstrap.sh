@@ -68,14 +68,6 @@ else
   rm -rf "$tmp"
 fi
 
-# --- LocalStack + awslocal (pip) --------------------------------------------
-if have localstack; then
-  echo "localstack: present"
-else
-  echo "localstack: installing via pip"
-  pip install --user --quiet localstack awscli-local
-fi
-
 # --- Docker daemon -----------------------------------------------------------
 if docker ps >/dev/null 2>&1; then
   echo "docker: daemon reachable"
@@ -91,6 +83,6 @@ fi
 
 echo
 echo "bootstrap done. Versions:"
-for t in terraform kubectl kind k6 localstack; do
+for t in terraform kubectl kind k6; do
   have "$t" && printf '  %-11s %s\n' "$t" "$($t version 2>/dev/null | head -1)"
 done

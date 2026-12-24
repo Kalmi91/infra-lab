@@ -24,6 +24,7 @@ building a complete, reproducible cloud-style environment.
 
 > LocalStack Community does **not** include EKS or RDS (Pro-only). That is why
 > the cluster is `kind` and the database is an in-cluster Postgres chart.
+> The image is pinned to `4.14.0`, because newer LocalStack images need an account token.
 
 ## Architecture
 
@@ -59,6 +60,7 @@ host shell (they need the Docker socket). Run the bootstrap once:
 
 ```bash
 make up        # start LocalStack + kind, terraform apply, helm install
+make app-forward   # in a second shell: demo app on http://localhost:8080
 make test      # run k6 load test against the demo app
 make dashboard # open Grafana (http://localhost:3000)
 make down      # tear everything down — back to $0, nothing left running
@@ -72,7 +74,7 @@ infra-lab/
 ├── helm/               # Prometheus/Grafana/Postgres/demo-app values + charts
 ├── k6-tests/           # load test scripts
 ├── scripts/            # bootstrap.sh + helpers (run on host)
-├── .github/workflows/  # terraform fmt/validate/tflint on PR
+├── .github/workflows/  # CI: Terraform, LocalStack apply, Go, Docker, Helm, k6
 └── Makefile            # up / test / dashboard / down
 ```
 
@@ -82,7 +84,7 @@ infra-lab/
 - **Kubernetes and Helm** on kind: a Postgres chart and a chart for the Go demo-app (`helm/`).
 - **Observability**: Prometheus and Grafana from kube-prometheus-stack, a ServiceMonitor for the app, and a Grafana dashboard shipped as a ConfigMap.
 - **Load testing**: a k6 ramping-load script (`k6-tests/load.js`) that can stream results into Prometheus.
-- **CI** (GitHub Actions): terraform fmt and validate, tflint, Go vet, build and test, hadolint and an image build, helm lint and kubeconform, k6 inspect.
+- **CI** (GitHub Actions): terraform fmt and validate, tflint, a real `terraform apply` against LocalStack, Go vet, build and test, hadolint and an image build, helm lint and kubeconform, k6 inspect.
 
 ## More docs
 
@@ -104,8 +106,8 @@ ever switch `terraform/provider.tf` to real AWS:
 | Symptom | Fix |
 | ------- | --- |
 | `Cannot connect to the Docker daemon` | `sudo systemctl start docker` (or `sudo service docker start`); ensure you are in the `docker` group (`newgrp docker`). |
-| `terraform` cannot reach `:4566` | LocalStack not up — `localstack status`; start with `make localstack-up`. |
-| Port `4566` already in use | A LocalStack is already running — `localstack stop` or reuse it. |
+| `terraform` cannot reach `:4566` | LocalStack not up — `docker ps` / `docker logs infra-lab-localstack`; start with `make localstack-up`. |
+| Port `4566` already in use | Stop the other LocalStack, then `docker rm -f infra-lab-localstack` and `make localstack-up` again. |
 | `kind create cluster` fails on image pull | Network/Docker issue; retry, or `docker pull kindest/node` first. |
 | `helm ... --wait` times out | Inspect pods: `kubectl get pods -n monitoring`; describe the pending one. |
 | Grafana port-forward refused | Pods not ready yet — wait for `kubectl get pods -n monitoring` to be `Running`. |
