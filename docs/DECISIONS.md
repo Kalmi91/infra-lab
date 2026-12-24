@@ -14,6 +14,9 @@ trade-off.
 - **Trade-off:** Less "real" than a live AWS account; recruiters value real
   cloud. Mitigated by an honest README and the option of one real free-tier
   deploy later for screenshots.
+- **Version:** The image is pinned to `localstack/localstack:4.14.0`, because
+  newer LocalStack images need an account token
+  (https://blog.localstack.cloud/the-road-ahead-for-localstack).
 
 ## ADR-002 — kind instead of EKS
 - **Context:** Need a Kubernetes cluster; LocalStack Community does **not**
